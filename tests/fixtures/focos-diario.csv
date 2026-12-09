@@ -1,0 +1,4 @@
+id,lat,lon,data_hora_gmt,satelite,municipio,estado,pais,municipio_id,estado_id,pais_id,numero_dias_sem_chuva,precipitacao,risco_fogo,bioma,frp
+bb145cf8-2246-3d5a-8af7-8aacc4daaca8,  -2.192900, -53.743600,2026-12-09 00:00:00,GOES-19,PRAINHA,PARÁ,Brasil,1506005,15,33,,,,Amazônia,52.7
+5fc7d2a2-7276-3515-a384-2374e0abb6d2,  -8.360200, -45.514900,2026-12-09 00:00:00,GOES-19,RIBEIRO GONÇALVES,PIAUÍ,Brasil,2208908,22,33,,,,Cerrado,76.3
+a1f0c2d4-0e8b-3b41-9a52-6f3e27c10d99, -22.918400, -43.172900,2026-12-09 03:10:00,NOAA-21,"RIO DE JANEIRO, CAPITAL",RIO DE JANEIRO,Brasil,3304557,33,33,,,,Mata Atlântica,8.1

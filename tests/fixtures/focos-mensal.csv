@@ -1,0 +1,5 @@
+id,lat,lon,data_hora_gmt,satelite,municipio,estado,pais,municipio_id,estado_id,pais_id,numero_dias_sem_chuva,precipitacao,risco_fogo,bioma,frp
+e77bb0b3-64a1-3d50-b7a2-5ba7847182f2,  -1.530900, -54.395900,2026-11-01 00:00:00,GOES-19,MONTE ALEGRE,PARÁ,Brasil,1504802,15,33,13,0.0,1.0,Amazônia,54.9
+29c1910a-b957-3e34-b781-0f561fa465c2,  -2.503500, -48.352100,2026-11-01 00:00:00,GOES-19,TOMÉ-AÇU,PARÁ,Brasil,1508001,15,33,2,0.42,0.79,Amazônia,34.5
+8c3be1cf-55a4-3d95-9e1d-6edbbb9985c9, -13.251600, -45.550900,2026-11-01 01:13:30,METOP-B,CORRENTINA,BAHIA,Brasil,2909307,29,33,,,,Cerrado,
+61d686ec-fc2f-3c5c-8cf1-ece94ec2feac, -13.247100, -45.533600,2026-11-02 18:20:00,NOAA-20,CORRENTINA,BAHIA,Brasil,2909307,29,33,,,,Cerrado,12.3

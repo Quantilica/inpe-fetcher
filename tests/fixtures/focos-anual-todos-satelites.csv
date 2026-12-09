@@ -1,0 +1,4 @@
+latitude,longitude,data_pas,satelite,pais,estado,municipio,bioma,numero_dias_sem_chuva,precipitacao,risco_fogo,id_area_industrial,frp
+ -12.188100, -48.591700,2000-06-08 21:00:00,NOAA-12,Brasil,TOCANTINS,PEIXE,Cerrado,,,,0,
+  -7.636670, -56.733100,2000-06-28 21:00:00,NOAA-12,Brasil,PARÁ,ITAITUBA,Amazônia,,,,0,
+  -9.980000, -67.800000,2000-09-12 17:45:00,AQUA_M-T,Brasil,ACRE,RIO BRANCO,Amazônia,12,0.0,0.9,0,15.2
