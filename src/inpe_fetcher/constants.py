@@ -152,7 +152,7 @@ FAMILIAS: tuple[Familia, ...] = (
         True,
     ),
     Familia(
-        "focos-anual",
+        "focos-historico",
         "anual/Brasil_todos_sats",
         _padrao(r"^focos_br_todos-sats_(?P<ano>\d{4})\.(?P<ext>zip)$"),
         "anual",

@@ -268,8 +268,8 @@ def test_historico_vai_ate_2022_e_o_anual_de_2023_fica_de_fora(tmp_path: Path) -
     dados = fixture_csv("focos-anual-todos-satelites")
     for ano in (2022, 2023):
         gravar(
-            raw / "focos-anual",
-            f"focos-anual_{ano}@20260617.zip",
+            raw / "focos-historico",
+            f"focos-historico_{ano}@20260617.zip",
             zip_de(dados, f"focos_br_todos-sats_{ano}.csv"),
         )
     res = converter.convert(raw, lake, datasets=["focos-historico"])
@@ -326,8 +326,8 @@ def test_inventory_vigente_superado_coberto_e_pasta_alheia(tmp_path: Path) -> No
     dados = fixture_csv("focos-anual-todos-satelites")
     for ano in (2000, 2023):
         gravar(
-            raw / "focos-anual",
-            f"focos-anual_{ano}@20260617.zip",
+            raw / "focos-historico",
+            f"focos-historico_{ano}@20260617.zip",
             zip_de(dados, f"focos_br_todos-sats_{ano}.csv"),
         )
     alheio = raw / "focos-ams-mensal" / "focos-ams-mensal_2026-12@20261209.csv"
@@ -344,10 +344,13 @@ def test_inventory_vigente_superado_coberto_e_pasta_alheia(tmp_path: Path) -> No
     assert plano["focos-diario/focos-diario_2026-12-08@20261209.csv"].skip_reason == (
         "superado"  # o mensal já cobre o dia 8
     )
-    assert plano["focos-anual/focos-anual_2000@20260617.zip"].dataset == (
+    assert plano["focos-historico/focos-historico_2000@20260617.zip"].dataset == (
         "focos-historico"
     )
-    assert plano["focos-anual/focos-anual_2023@20260617.zip"].skip_reason == "superado"
+    assert (
+        plano["focos-historico/focos-historico_2023@20260617.zip"].skip_reason
+        == "superado"
+    )
     assert not any("ams" in nome for nome in plano)
     assert len(plano) == 6
     assert converter_inventory(converter, raw) is not None
@@ -361,8 +364,8 @@ def test_era_dos_anuais_preenchidos_com_espacos_fica_como_a_fonte_publica(
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     corpo = fixture_csv("focos-anual-todos-satelites-preenchido")
     gravar(
-        raw / "focos-anual",
-        "focos-anual_2022@20231010.zip",
+        raw / "focos-historico",
+        "focos-historico_2022@20231010.zip",
         zip_de(corpo, "focos_br_todos-sats_2022.csv"),
     )
     res = converter.convert(raw, lake, datasets=["focos-historico"])

@@ -56,9 +56,9 @@ def entrada_mensal(fonte: Fonte, ano: int = 2026, mes: int = 12, **extra: object
 
 def entrada_anual(fonte: Fonte, ano: int = 2000) -> dict:
     return {
-        "id": f"focos-anual_{ano}",
-        "base_id": "focos-anual",
-        "group": "focos-anual",
+        "id": f"focos-historico_{ano}",
+        "base_id": "focos-historico",
+        "group": "focos-historico",
         "year": ano,
         "ext": "zip",
         "tipo": "anual",
@@ -154,7 +154,7 @@ def test_anual_fechado_regerado_com_outro_zip_e_skipped(
     segundo = fetcher.download_entry(entrada, raw)
     assert segundo == primeiro
     assert fetcher.download_skip_reason(entrada, segundo) == RAZAO_REGERADO
-    assert _versoes(raw / "focos-anual") == ["focos-anual_2000@20261201.zip"]
+    assert _versoes(raw / "focos-historico") == ["focos-historico_2000@20261201.zip"]
     res = converter.convert(raw, lake, datasets=["focos-historico"])
     assert (res.converted, res.skipped, res.errors) == (0, 1, [])
 

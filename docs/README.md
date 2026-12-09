@@ -22,7 +22,7 @@ O `inpe-fetcher` coleta os arquivos de focos de queimadas e incêndios que o Pro
 
 ## O que o pacote baixa
 
-- `quantilica inpe sync`: o mensal e o diário do Brasil e o anual de todos os satélites (`focos-mensal`, `focos-diario` e `focos-anual`).
+- `quantilica inpe sync`: o mensal e o diário do Brasil e o anual de todos os satélites (`focos-mensal`, `focos-diario` e `focos-historico`).
 - Só uma família: `quantilica inpe sync mensal`, `sync diario` ou `sync anual`.
 - Fora da primeira versão (aparecem no `list`, sem baixar): o anual do satélite de referência do Brasil e as três pastas da América do Sul (mensal, diário e anual de referência).
 - Fora do catálogo: os focos por estado (`anual/EstadosBr_sat_ref`) e a janela de dez minutos (`10min`, volátil).
@@ -30,6 +30,7 @@ O `inpe-fetcher` coleta os arquivos de focos de queimadas e incêndios que o Pro
 
 ## Como o lake junta as pastas
 
+- No bruto, cada pasta leva o nome do dataset que alimenta ou é uma parte dele: `focos-mensal` e `focos-diario` são as duas partes de `focos`, e `focos-historico` é a pasta do dataset de mesmo nome. O nome do arquivo começa pelo nome da pasta.
 - `focos` junta o mensal e o diário: um Parquet por mês, com o arquivo mensal e, no mês aberto, os diários dos dias que o mensal ainda não traz. Um foco que está nos dois entra uma vez só.
 - `focos-historico` vem do anual de todos os satélites de 1998 a 2022. Em 2023 os dois se sobrepõem, e o mensal vence porque tem `id`; o anual de 2023 em diante fica só no bruto.
 

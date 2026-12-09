@@ -93,7 +93,8 @@ class Bruto:
 
     Attributes:
         path: O arquivo.
-        grupo: Pasta do bruto (``focos-mensal``, ``focos-diario``, ``focos-anual``).
+        grupo: Pasta do bruto (``focos-mensal``, ``focos-diario``,
+            ``focos-historico``).
         ano: Ano do arquivo.
         mes: Mês (mensal e diário) ou ``None``.
         dia: Dia (diário) ou ``None``.
@@ -315,7 +316,7 @@ class InpeConverter:
                 Planned(b.path, skip_reason="superado") for b in mes.cobertos
             )
         planejado.extend(Planned(b.path, skip_reason="superado") for b in antigos)
-        anuais, antigos_a = ler_brutos(raiz, "focos-anual")
+        anuais, antigos_a = ler_brutos(raiz, "focos-historico")
         for bruto in anuais:
             if bruto.ano <= ANO_FIM_HISTORICO:
                 planejado.append(Planned(bruto.path, dataset="focos-historico"))
@@ -353,7 +354,7 @@ class InpeConverter:
     def _historico(
         self, raiz: Path, lago: Path, resultado: ConvertResult, *, force: bool
     ) -> None:
-        anuais, _ = ler_brutos(raiz, "focos-anual")
+        anuais, _ = ler_brutos(raiz, "focos-historico")
         alvo = sorted((b for b in anuais if b.ano <= ANO_FIM_HISTORICO), key=_ordem)
         if not alvo:
             return

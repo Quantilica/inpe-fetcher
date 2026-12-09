@@ -2,22 +2,28 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
+from pathlib import Path
 
 import pytest
 from quantilica.core.http import HttpClient
+from quantilica.core.identifiers import check_dataset_id, check_lake_linkage
 
 from inpe_fetcher import catalog
 from inpe_fetcher.catalog import (
     GROUP_ALIASES,
     GROUPS,
     NOTA_FORA_DO_R1,
+    PARTES,
     R1_GROUPS,
     list_datasets,
 )
 from inpe_fetcher.constants import COLUNAS, FAMILIAS
+from inpe_fetcher.lake import converter
 from inpe_fetcher.listagem import Listagem
 from inpe_fetcher.plugin import fetcher
+from inpe_fetcher.storage import DataRepository
 
 from .conftest import Fonte, fixture_csv, pagina_indice, servir_pastas
 
@@ -33,7 +39,7 @@ def lista(fonte: Fonte, cliente: HttpClient, monkeypatch: pytest.MonkeyPatch):
 
 def test_sete_familias_quatro_do_brasil_e_tres_da_america_do_sul() -> None:
     assert len(FAMILIAS) == 7
-    assert R1_GROUPS == ["focos-mensal", "focos-diario", "focos-anual"]
+    assert R1_GROUPS == ["focos-mensal", "focos-diario", "focos-historico"]
     assert {f.dataset_id for f in FAMILIAS if not f.r1} == {
         "focos-anual-ref",
         "focos-ams-mensal",
@@ -102,7 +108,7 @@ def test_diario_e_anual(lista: Listagem) -> None:
         "focos-diario_20261209",
     )
     assert (atual["year"], atual["month"], atual["day"]) == (2026, 12, 9)
-    anuais = list_datasets("focos-anual")
+    anuais = list_datasets("focos-historico")
     assert [e["year"] for e in anuais] == [1998, 2022, 2023]
     assert all(e["ext"] == "zip" and e["download"] for e in anuais)
 
@@ -136,8 +142,6 @@ def test_arquivo_fora_do_padrao_e_ignorado_com_aviso(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    import datetime as dt
-
     fonte.servir(
         "/focos/csv/diario/Brasil/",
         pagina_indice(
@@ -159,3 +163,42 @@ def test_arquivo_fora_do_padrao_e_ignorado_com_aviso(
     avisos = " ".join(r.getMessage() for r in caplog.records)
     assert "novo_formato_20261209.parquet" in avisos
     assert "focos_diario_br_20261209.csv.bak" in avisos
+
+
+def test_um_nome_so_do_grupo_a_pasta_e_ao_arquivo(
+    lista: Listagem, tmp_path: Path
+) -> None:
+    """Grupo == pasta do bruto; o arquivo começa pela pasta; os ids seguem a gramática.
+
+    Os grupos que alimentam o lake são o dataset (``focos-historico``) ou uma parte
+    declarada dele (``focos-mensal`` e ``focos-diario`` em ``focos``); as outras
+    quatro famílias não são baixadas nem convertidas e ficam só no catálogo.
+    """
+    repo = DataRepository(tmp_path)
+    pastas: set[str] = set()
+    for entry in list_datasets():
+        caminho = repo.path_for_entry(entry, last_modified=dt.date(2026, 12, 9))
+        pasta = caminho.relative_to(tmp_path).parts[0]
+        assert pasta == entry["group"], entry["id"]
+        assert caminho.name.startswith((f"{pasta}_", f"{pasta}@")), caminho.name
+        assert entry["base_id"] == pasta
+        if entry["download"]:
+            pastas.add(pasta)
+
+    for grupo in GROUPS:
+        assert check_dataset_id(grupo, source_id="inpe", strict=True) == []
+    for dataset in converter.datasets():
+        assert check_dataset_id(dataset, source_id="inpe", strict=True) == []
+
+    assert pastas == set(R1_GROUPS)
+    assert (
+        check_lake_linkage(pastas, converter.datasets(), parts=PARTES, strict=True)
+        == []
+    )
+    # Cada família ligada ao lake aponta para um dataset que o conversor grava.
+    assert {f.lake for f in FAMILIAS if f.lake} == set(converter.datasets())
+
+
+def test_partes_do_focos_declaradas_no_catalogo() -> None:
+    assert PARTES == {"focos": ("focos-mensal", "focos-diario")}
+    assert all(parte.startswith(f"{ds}-") for ds, ps in PARTES.items() for parte in ps)

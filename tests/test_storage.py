@@ -29,5 +29,9 @@ def test_nomes_por_mes_dia_e_ano(tmp_path: Path) -> None:
         day=9,
     ) == ("focos-diario/focos-diario_2026-12-09@20261209.csv")
     assert _caminho(
-        tmp_path, group="focos-anual", base_id="focos-anual", ext="zip", year=2000
-    ) == ("focos-anual/focos-anual_2000@20261209.zip")
+        tmp_path,
+        group="focos-historico",
+        base_id="focos-historico",
+        ext="zip",
+        year=2000,
+    ) == ("focos-historico/focos-historico_2000@20261209.zip")

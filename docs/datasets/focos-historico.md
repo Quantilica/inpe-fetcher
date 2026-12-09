@@ -57,7 +57,7 @@ Série histórica dos focos de calor no Brasil de 1998 a 2022, de todos os saté
 ## Origem e coleta
 
 - **Origem:** `https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_<AAAA>.zip`, de 1998 a 2025.
-- **No bruto:** `focos-anual/focos-anual_<AAAA>@<AAAAMMDD>.zip`; o carimbo `@AAAAMMDD` é o `Last-Modified` da fonte.
+- **No bruto:** `focos-historico/focos-historico_<AAAA>@<AAAAMMDD>.zip`; o carimbo `@AAAAMMDD` é o `Last-Modified` da fonte.
 - **Regravação.** O INPE regera os anuais de anos fechados (1998 a 2002 em 2026-06-17; 2003 a 2017 em 2025-09-08; 2018 a 2022 em 2023-10-10), com outro `Last-Modified`, outro ETag e, às vezes, outro nome de membro no ZIP (`tmp/focos_br_todos-sats_2000.csv` em 2000 e 2025, `focos_br_todos-sats_2018.csv` em 2018). Depois de baixar, o fetcher compara o conteúdo normalizado com o da versão anterior: se o dado é o mesmo, descarta o arquivo novo e o lake não reconverte; se mudou, guarda as duas versões lado a lado.
 - **Frescor.** Ano fechado com o mesmo tamanho na fonte só é conferido de novo depois de 30 dias.
 - **Anos de 2023 em diante.** O fetcher também baixa o anual de 2023 a 2025 (62 a 112 MB), mas o lake os pula: o mensal os substitui, e tem `id`.
@@ -94,7 +94,7 @@ Todas as colunas ficam como texto no lake; o campo vazio vira nulo. Os espaços 
 
 ## No lake
 
-- Dataset `inpe/focos-historico`, particionado por `ano`; um Parquet por ano (`focos-anual_<AAAA>.parquet`).
+- Dataset `inpe/focos-historico`, particionado por `ano`; um Parquet por ano (`focos-historico_<AAAA>.parquet`).
 - Nenhuma coluna é descartada, renomeada nem tipada: o DuckDB lê tudo como texto (`all_varchar`) e o campo vazio vira nulo. Os espaços das pontas ficam como a fonte os publica.
 - O conversor lê o único CSV do ZIP, seja qual for o nome do membro, e confere o cabeçalho de 13 colunas; coluna a mais ou a menos é erro explícito da conversão daquele ano, e não coluna perdida.
 - A partição `ano` é a do nome do arquivo, e não a do campo `data_pas` (as duas coincidem em 2000).

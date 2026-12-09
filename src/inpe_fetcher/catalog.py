@@ -1,9 +1,12 @@
 """Catálogo de arquivos de focos do INPE, lido da listagem de diretório da fonte.
 
 Cada família de arquivos (:data:`~inpe_fetcher.constants.FAMILIAS`) é um grupo
-(``focos-mensal``, ``focos-diario``, ``focos-anual``...), e a entrada de cada
+(``focos-mensal``, ``focos-diario``, ``focos-historico``...), e a entrada de cada
 arquivo leva ``group == dataset_id``: é o nome da pasta do bruto e o
-``dataset_id`` do manifesto. As entradas saem da listagem do servidor, então o
+``dataset_id`` do manifesto. A pasta de uma família que alimenta um dataset do
+lake tem o nome dele (``focos-historico``) ou é uma parte dele
+(``focos-mensal`` e ``focos-diario`` são partes de ``focos``, declaradas em
+:data:`PARTES`). As entradas saem da listagem do servidor, então o
 catálogo mostra o que a fonte publica no dia (incluindo a extensão de cada mês,
 que mudou de ZIP para CSV em 2024), com o baixável marcado (``download`` e
 ``download_note``, convenção do SDK):
@@ -28,6 +31,7 @@ __all__ = [
     "GROUPS",
     "GROUP_ALIASES",
     "NOTA_FORA_DO_R1",
+    "PARTES",
     "R1_GROUPS",
     "entries_for",
     "list_datasets",
@@ -47,11 +51,16 @@ GROUPS: dict[str, dict[str, Any]] = {
 
 R1_GROUPS: list[str] = [f.dataset_id for f in FAMILIAS if f.r1]
 
+PARTES: dict[str, tuple[str, ...]] = {
+    "focos": tuple(f.dataset_id for f in FAMILIAS if f.lake == "focos"),
+}
+"""Dataset do lake -> pastas do bruto que são partes dele (``<dataset>-<parte>``)."""
+
 GROUP_ALIASES: dict[str, list[str]] = {
     "focos": ["focos-mensal", "focos-diario"],
     "mensal": ["focos-mensal"],
     "diario": ["focos-diario"],
-    "anual": ["focos-anual"],
+    "anual": ["focos-historico"],
     "america-do-sul": ["focos-ams-mensal", "focos-ams-diario", "focos-ams-anual-ref"],
     "padrao": R1_GROUPS,
 }

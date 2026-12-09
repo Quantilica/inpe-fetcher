@@ -253,8 +253,8 @@ def construir_bruto(raiz: Path) -> Path:
         fixture_csv("focos-diario"),
     )
     gravar(
-        raiz / "focos-anual",
-        "focos-anual_2000@20260617.zip",
+        raiz / "focos-historico",
+        "focos-historico_2000@20260617.zip",
         zip_de(
             fixture_csv("focos-anual-todos-satelites"),
             "tmp/focos_br_todos-sats_2000.csv",
