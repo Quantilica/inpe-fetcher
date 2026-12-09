@@ -1,0 +1,121 @@
+[project]
+name = "inpe-fetcher"
+version = "0.1.0"
+description = "Coletor e conversor Lake Hive dos focos de queimadas do INPE (Programa Queimadas)"
+readme = "README.md"
+authors = [
+    { name = "Komesu, D.K.", email = "daniel@dkko.me" },
+]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+keywords = [
+    "inpe",
+    "queimadas",
+    "focos-de-calor",
+    "incendios",
+    "dados-abertos",
+    "quantilica",
+    "lake",
+    "brazil",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Utilities",
+    "Typing :: Typed",
+]
+dependencies = [
+    "quantilica-core>=0.30.0",
+]
+
+[project.optional-dependencies]
+analysis = [
+    "duckdb>=1.0.0",
+    "polars>=1.0.0",
+    "quantilica-analytics>=0.18.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/Quantilica/inpe-fetcher"
+Repository = "https://github.com/Quantilica/inpe-fetcher"
+Issues = "https://github.com/Quantilica/inpe-fetcher/issues"
+
+[project.scripts]
+inpe-fetcher = "inpe_fetcher.cli:main"
+
+[project.entry-points."quantilica.fetchers"]
+inpe = "inpe_fetcher.plugin:app"
+
+
+[project.entry-points."quantilica.lake"]
+inpe = "inpe_fetcher.lake:converter"
+
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.400",
+    "ruff>=0.9.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=7.1",
+    # Só para os testes: o plugin consome o que o host já traz (FetcherApp,
+    # CheckPlanItem). Piso = 0.34.0, a que o fluxo do check e do sync usa aqui.
+    "quantilica-cli>=0.34.0",
+    "quantilica-core[docs]>=0.30.0",
+    "typer>=0.15.0",
+    "rich>=13.0.0",
+]
+
+[tool.uv]
+required-version = ">=0.9"
+
+# Índices: o uv procura em ordem e para no primeiro que tem o pacote
+# (index-strategy padrão first-index). O PyPI vem antes, então o índice
+# Quantilica (GitHub Pages, que responde 503 intermitente a pacote que não
+# hospeda) só é consultado para o que não está no PyPI (quantilica-analytics).
+# Sem [tool.uv.sources]: no workspace do monorepo quantilica-analytics é membro
+# e uma fonte de índice aqui quebraria o `uv run` da raiz.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple/"
+
+[[tool.uv.index]]
+name = "quantilica"
+url = "https://index.quantilica.com/simple/"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-p", "no:cacheprovider"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/inpe_fetcher"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.pyright]
+typeCheckingMode = "basic"
+include = ["src"]
+
+[tool.coverage.run]
+source = ["inpe_fetcher"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
