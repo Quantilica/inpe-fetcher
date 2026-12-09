@@ -51,7 +51,7 @@ except ImportError as exc:
 from quantilica.core.lake import (
     DatasetDescriptor,
     Planned,
-    file_key,
+    composite_file_key,
     partition_types_for,
     select_current,
 )
@@ -443,7 +443,9 @@ class InpeConverter:
                 f"SELECT 1 FROM {_read_csv(csv_mensal)} AS m WHERE m.id = d.id)"
             )
 
-        return GroupMember(src=bruto.path, data=dados, key=file_key(bruto.path))
+        return GroupMember(
+            src=bruto.path, data=dados, key=composite_file_key(bruto.path)
+        )
 
 
 def _ordem(bruto: Bruto) -> tuple[int, int, int, str]:
