@@ -6,7 +6,7 @@ arquivo leva ``group == dataset_id``: é o nome da pasta do bruto e o
 ``dataset_id`` do manifesto. As entradas saem da listagem do servidor, então o
 catálogo mostra o que a fonte publica no dia (incluindo a extensão de cada mês,
 que mudou de ZIP para CSV em 2024), com o baixável marcado (``download`` e
-``download_note``, convenção do ADR de frescor do SDK):
+``download_note``, convenção do SDK):
 
 * ``sync`` baixa o mensal e o diário do Brasil e o anual de todos os satélites;
 * fora do conjunto padrão (``download: False``): o anual só do satélite de
