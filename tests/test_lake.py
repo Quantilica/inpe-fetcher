@@ -352,3 +352,27 @@ def test_inventory_vigente_superado_coberto_e_pasta_alheia(tmp_path: Path) -> No
     assert len(plano) == 6
     assert converter_inventory(converter, raw) is not None
     assert converter.inventory(tmp_path / "nao-existe") == []
+
+
+def test_era_dos_anuais_preenchidos_com_espacos_fica_como_a_fonte_publica(
+    tmp_path: Path,
+) -> None:
+    """Anuais de 2018 a 2022 trazem ``" 14 "``; o lake guarda o texto como veio."""
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    corpo = fixture_csv("focos-anual-todos-satelites-preenchido")
+    gravar(
+        raw / "focos-anual",
+        "focos-anual_2022@20231010.zip",
+        zip_de(corpo, "focos_br_todos-sats_2022.csv"),
+    )
+    res = converter.convert(raw, lake, datasets=["focos-historico"])
+    assert (res.converted, res.errors) == (1, [])
+    cabecalho, linhas = _esperado(corpo)
+    (parquet,) = (lake / "inpe/focos-historico/ano=2022").glob("*.parquet")
+    frame = pl.read_parquet(parquet)
+    assert frame.columns == cabecalho
+    for i, coluna in enumerate(cabecalho):
+        assert frame[coluna].to_list() == [linha[i] or None for linha in linhas]
+    assert frame["numero_dias_sem_chuva"].to_list() == [" 14 ", " 0 ", " 27 "]
+    assert frame["id_area_industrial"].to_list() == [" 0 ", " 220 ", " 0 "]
+    assert frame["risco_fogo"].to_list() == ["0.1", "-999", "1"]  # -999 fica

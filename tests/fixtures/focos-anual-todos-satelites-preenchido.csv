@@ -1,0 +1,4 @@
+latitude,longitude,data_pas,satelite,pais,estado,municipio,bioma,numero_dias_sem_chuva,precipitacao,risco_fogo,id_area_industrial,frp
+  -11.415200 ,  -56.389099 ,2022-05-13 01:34:50,METOP-B,Brasil,MATO GROSSO,TABAPORÃ,Amazônia, 14 ,5.1,0.1, 0 ,
+  -19.482110 ,  -42.531200 ,2022-01-06 04:24:00,NPP-375D,Brasil,MINAS GERAIS,IPATINGA,Mata Atlântica, 0 ,0.8,-999, 220 ,1.6
+   -4.218320 ,  -38.255330 ,2022-12-02 16:13:00,NPP-375,Brasil,CEARÁ,CASCAVEL,Caatinga, 27 ,0,1, 0 ,4.2

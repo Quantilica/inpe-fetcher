@@ -1,0 +1,148 @@
+{
+  "fonte": "inpe",
+  "dataset": "focos",
+  "gerado_em": "2026-12-09T08:36:29+00:00",
+  "particoes": [
+    "ano",
+    "mes"
+  ],
+  "colunas": [
+    {
+      "nome": "id",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "lat",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "lon",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_hora_gmt",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "satelite",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "municipio",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "estado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "pais",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "municipio_id",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "estado_id",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "pais_id",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "numero_dias_sem_chuva",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "precipitacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "risco_fogo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "bioma",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "frp",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "_origem",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    }
+  ],
+  "arquivos": 2
+}

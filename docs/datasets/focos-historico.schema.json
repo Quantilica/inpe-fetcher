@@ -1,0 +1,115 @@
+{
+  "fonte": "inpe",
+  "dataset": "focos-historico",
+  "gerado_em": "2026-12-09T08:36:29+00:00",
+  "particoes": [
+    "ano"
+  ],
+  "colunas": [
+    {
+      "nome": "latitude",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "longitude",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "data_pas",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "satelite",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "pais",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "estado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "municipio",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "bioma",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "numero_dias_sem_chuva",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "precipitacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "risco_fogo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "id_area_industrial",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    },
+    {
+      "nome": "frp",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2000",
+      "periodo_fim": "2000"
+    }
+  ],
+  "arquivos": 1
+}
