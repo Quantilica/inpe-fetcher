@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 from quantilica.core.http import HttpClient
-from quantilica.core.identifiers import check_dataset_id, check_lake_linkage
 
 from inpe_fetcher import catalog
 from inpe_fetcher.catalog import (
@@ -174,6 +173,9 @@ def test_um_nome_so_do_grupo_a_pasta_e_ao_arquivo(
     declarada dele (``focos-mensal`` e ``focos-diario`` em ``focos``); as outras
     quatro famílias não são baixadas nem convertidas e ficam só no catálogo.
     """
+    identifiers = pytest.importorskip("quantilica.core.identifiers")
+    check_dataset_id = identifiers.check_dataset_id
+    check_lake_linkage = identifiers.check_lake_linkage
     repo = DataRepository(tmp_path)
     pastas: set[str] = set()
     for entry in list_datasets():

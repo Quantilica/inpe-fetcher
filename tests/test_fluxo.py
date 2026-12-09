@@ -8,6 +8,7 @@ fetcher guarda uma versão só e o lake, na segunda rodada, dá ``skipped``.
 from __future__ import annotations
 
 import datetime as dt
+import json
 from pathlib import Path
 
 import pytest
@@ -226,8 +227,17 @@ def test_entrada_fora_do_conjunto_padrao_nunca_vai_a_rede(
 
 
 def _coletado(fonte: Fonte, raw: Path, entrada: dict, caminho: str, corpo: bytes):
+    """Coleta a entrada e data o manifesto pelo relógio do teste, não pelo real.
+
+    O SDK grava ``fetched_at`` com a hora real; sem isto, a idade da conferência
+    dependeria da hora em que a suíte roda.
+    """
     fonte.servir(caminho, corpo, noite(1))
     fetcher.download_entry(entrada, raw)
+    for sidecar in raw.rglob("*.manifest.json"):
+        dados = json.loads(sidecar.read_text(encoding="utf-8"))
+        dados["fetched_at"] = fetcher._agora().isoformat()
+        sidecar.write_text(json.dumps(dados), encoding="utf-8")
     return entrada
 
 
