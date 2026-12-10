@@ -94,6 +94,31 @@ def app(cliente: HttpClient, monkeypatch: pytest.MonkeyPatch):
     relogio = {"agora": HOJE}
     monkeypatch.setattr(fetcher, "_agora", lambda: relogio["agora"])
     fetcher._reconciliacoes.clear()
+
+    def datar_pelo_relogio_do_teste(raw: Path) -> None:
+        """O SDK grava ``fetched_at`` com a hora real; no teste vale o relógio falso.
+
+        Sem isto a idade de uma conferência dependeria do dia em que a suíte roda
+        (manifesto "no futuro" do relógio falso vira "conferido há pouco").
+        """
+        for sidecar in Path(raw).rglob("*.manifest.json"):
+            dados = json.loads(sidecar.read_text(encoding="utf-8"))
+            quando = dt.datetime.fromisoformat(dados["fetched_at"])
+            if quando.tzinfo is None:
+                quando = quando.replace(tzinfo=dt.UTC)
+            if quando > relogio["agora"]:
+                dados["fetched_at"] = relogio["agora"].isoformat()
+                sidecar.write_text(json.dumps(dados), encoding="utf-8")
+
+    for nome in ("download_entry", "download_datasets"):
+        original = getattr(fetcher, nome)
+
+        def embrulhado(*args, _orig=original, **kwargs):
+            resultado = _orig(*args, **kwargs)
+            datar_pelo_relogio_do_teste(args[1])
+            return resultado
+
+        monkeypatch.setattr(fetcher, nome, embrulhado)
     app = type("App", (), {"relogio": relogio})()
     app.avancar = lambda **kw: relogio.update(
         agora=relogio["agora"] + dt.timedelta(**kw)
@@ -227,17 +252,9 @@ def test_entrada_fora_do_conjunto_padrao_nunca_vai_a_rede(
 
 
 def _coletado(fonte: Fonte, raw: Path, entrada: dict, caminho: str, corpo: bytes):
-    """Coleta a entrada e data o manifesto pelo relógio do teste, não pelo real.
-
-    O SDK grava ``fetched_at`` com a hora real; sem isto, a idade da conferência
-    dependeria da hora em que a suíte roda.
-    """
+    """Coleta a entrada; a fixture ``app`` data o manifesto pelo relógio do teste."""
     fonte.servir(caminho, corpo, noite(1))
     fetcher.download_entry(entrada, raw)
-    for sidecar in raw.rglob("*.manifest.json"):
-        dados = json.loads(sidecar.read_text(encoding="utf-8"))
-        dados["fetched_at"] = fetcher._agora().isoformat()
-        sidecar.write_text(json.dumps(dados), encoding="utf-8")
     return entrada
 
 
