@@ -31,6 +31,7 @@ __all__ = [
     "COLUNAS",
     "FAMILIAS",
     "HOST",
+    "TIPOS",
     "Familia",
     "familia_de",
 ]
@@ -94,6 +95,30 @@ COLUNAS: dict[str, tuple[str, ...]] = {
     ),
 }
 """Cabeçalho de cada família de esquema, na ordem em que a fonte o publica."""
+
+TIPOS: dict[str, dict[str, str]] = {
+    "focos": {
+        "lat": "DOUBLE",
+        "lon": "DOUBLE",
+        "data_hora_gmt": "TIMESTAMP",
+        "numero_dias_sem_chuva": "DOUBLE",
+        "precipitacao": "DOUBLE",
+        "risco_fogo": "DOUBLE",
+        "frp": "DOUBLE",
+    },
+    "anual-todos-satelites": {
+        "latitude": "DOUBLE",
+        "longitude": "DOUBLE",
+        "data_pas": "TIMESTAMP",
+        "numero_dias_sem_chuva": "DOUBLE",
+        "precipitacao": "DOUBLE",
+        "risco_fogo": "DOUBLE",
+        "frp": "DOUBLE",
+    },
+}
+"""Tipo (``DOUBLE`` ou ``TIMESTAMP``, em UTC e sem fuso) das colunas que o lake grava
+como número ou instante; as demais colunas de :data:`COLUNAS` ficam texto. O ``-999``
+da fonte (valor ausente) é número e fica como veio."""
 
 
 @dataclass(frozen=True)
