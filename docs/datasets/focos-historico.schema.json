@@ -1,7 +1,7 @@
 {
   "fonte": "inpe",
   "dataset": "focos-historico",
-  "gerado_em": "2026-12-09T08:36:29+00:00",
+  "gerado_em": "2026-12-11T14:43:37+00:00",
   "particoes": [
     "ano"
   ],
@@ -9,107 +9,107 @@
     {
       "nome": "latitude",
       "tipos": [
-        "string"
+        "double"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "longitude",
       "tipos": [
-        "string"
+        "double"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "data_pas",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "satelite",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "pais",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "estado",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "municipio",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "bioma",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "numero_dias_sem_chuva",
       "tipos": [
-        "string"
+        "double"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "precipitacao",
       "tipos": [
-        "string"
+        "double"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "risco_fogo",
       "tipos": [
-        "string"
+        "double"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "id_area_industrial",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     },
     {
       "nome": "frp",
       "tipos": [
-        "string"
+        "double"
       ],
-      "periodo_inicio": "2000",
-      "periodo_fim": "2000"
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
     }
   ],
-  "arquivos": 1
+  "arquivos": 4
 }

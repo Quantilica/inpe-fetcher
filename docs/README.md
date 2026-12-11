@@ -38,6 +38,7 @@ O `inpe-fetcher` coleta os arquivos de focos de queimadas e incêndios que o Pro
 
 - **2023-01:** nasce o esquema de 16 colunas com `id`. Antes disso só existe o anual de 13 colunas.
 - **2024-01:** o mensal deixa de ser ZIP e passa a ser CSV, com o mesmo esquema.
-- **Texto dos números:** nos anuais de 2018 a 2022 os campos numéricos vêm preenchidos com espaços; nos demais, não. O lake guarda o texto como a fonte o publica.
-- **Valor ausente:** `-999` em `numero_dias_sem_chuva` e `risco_fogo` quer dizer "sem valor" e aparece nos anuais e nos mensais.
+- **Espaços nos números:** nos anuais de 2018 a 2022 os campos numéricos vêm preenchidos com espaços; nos demais, não. A conversão para número tira os espaços; `id_area_industrial`, que é código, fica texto como a fonte o publica.
+- **Tipos no lake:** latitude, longitude, dias sem chuva, precipitação, risco de fogo e `frp` são `Float64`; o instante da passagem do satélite é `Timestamp` (UTC); `id`, códigos, nomes e satélite são texto. Campo vazio é nulo e nenhuma linha é descartada.
+- **Valor ausente:** `-999` em `numero_dias_sem_chuva` e `risco_fogo` quer dizer "sem valor" e aparece nos anuais e nos mensais. O lake mantém o `-999` como a fonte o escreve.
 - Dados pessoais: nenhum. Os arquivos descrevem focos de calor em pontos do território, sem identificar pessoas.

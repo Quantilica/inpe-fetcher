@@ -1,7 +1,7 @@
 {
   "fonte": "inpe",
   "dataset": "focos",
-  "gerado_em": "2026-12-09T08:36:29+00:00",
+  "gerado_em": "2026-12-11T14:43:37+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -18,7 +18,7 @@
     {
       "nome": "lat",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"
@@ -26,7 +26,7 @@
     {
       "nome": "lon",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"
@@ -34,7 +34,7 @@
     {
       "nome": "data_hora_gmt",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"
@@ -98,7 +98,7 @@
     {
       "nome": "numero_dias_sem_chuva",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"
@@ -106,7 +106,7 @@
     {
       "nome": "precipitacao",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"
@@ -114,7 +114,7 @@
     {
       "nome": "risco_fogo",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"
@@ -130,7 +130,7 @@
     {
       "nome": "frp",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"

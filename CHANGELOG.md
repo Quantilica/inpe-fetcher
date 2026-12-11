@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- Os Parquets de `focos` e `focos-historico` passam a ter tipo. Latitude, longitude, `numero_dias_sem_chuva`, `precipitacao`, `risco_fogo` e `frp` são `Float64`, e o instante da passagem do satélite (`data_hora_gmt` em `focos`, `data_pas` em `focos-historico`) é `Timestamp` em UTC, com microssegundos. Antes tudo era texto. Os espaços das pontas que a fonte põe em latitude e longitude saem na conversão do tipo. `id`, códigos (`municipio_id`, `estado_id`, `pais_id`), nomes, satélite e `id_area_industrial` continuam texto. Nenhuma coluna é descartada ou renomeada e nenhuma linha se perde.
+- O `-999` que a fonte usa para "sem valor" em `numero_dias_sem_chuva` e `risco_fogo` continua `-999`; o lake não o troca por nulo.
+- Valor que não casa com o tipo vira nulo, e a conversão avisa quantos valores, por coluna e por arquivo (`ConvertResult.warnings`); o arquivo não é recusado.
+- O contrato do conversor sobe para a versão 2: os Parquets gravados em texto não ficam "em dia" e são regravados, no mesmo arquivo, na próxima conversão. Quem lê o lake deve reconverter o que já tem; consultas que faziam `cast` de texto para número continuam valendo, e as que comparavam texto devem ser revistas.
+
 ## [0.1.0] - 2026-12-09
 
 ### Adicionado
