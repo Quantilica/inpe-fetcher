@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import io
+import os
 from pathlib import Path
 
 import polars as pl
@@ -11,8 +13,8 @@ import pytest
 from quantilica.analytics.lake import check_dataset
 from quantilica.core.lake import Planned, converter_inventory
 
-from inpe_fetcher.constants import ANO_FIM_HISTORICO, COLUNAS
-from inpe_fetcher.lake import PARTICOES, SOURCE_ID, converter
+from inpe_fetcher.constants import ANO_FIM_HISTORICO, COLUNAS, TIPOS
+from inpe_fetcher.lake import CONTRATO, PARTICOES, SOURCE_ID, converter
 
 from .conftest import (
     CABECALHO_FOCOS,
@@ -74,6 +76,17 @@ def _esperado(corpo: bytes) -> tuple[list[str], list[list[str]]]:
     return cabecalho, list(leitor)
 
 
+def _valor(texto: str, tipo: str | None) -> object:
+    """O que a fonte diz, no tipo que o lake grava (vazio é nulo)."""
+    if not texto.strip():
+        return None
+    if tipo == "DOUBLE":
+        return float(texto.strip())
+    if tipo == "TIMESTAMP":
+        return dt.datetime.fromisoformat(texto.strip())
+    return texto
+
+
 @pytest.mark.parametrize(
     ("dataset", "fixture", "esquema", "particao"),
     [
@@ -87,18 +100,19 @@ def _esperado(corpo: bytes) -> tuple[list[str], list[list[str]]]:
         ),
     ],
 )
-def test_fidelidade_lake_igual_ao_bruto(
+def test_fidelidade_lake_igual_ao_bruto_com_os_tipos(
     dataset: str, fixture: str, esquema: str, particao: str, tmp_path: Path
 ) -> None:
-    """Nenhuma coluna some nem muda de valor (lake = bruto, mais proveniência).
+    """Nenhuma coluna some e nenhuma linha se perde; o valor é o da fonte, tipado.
 
-    O lake guarda o texto da fonte: latitude e longitude com os espaços à esquerda,
-    ``0`` e ``0.0`` como vieram, e campo vazio como nulo. Fora as colunas do bruto,
-    só a ``_origem`` dos arquivos agrupados (proveniência).
+    As colunas de ``TIPOS`` saem como número ou instante (sem os espaços das
+    pontas) e as demais ficam como texto da fonte; campo vazio é nulo. Fora as
+    colunas do bruto, só a ``_origem`` dos arquivos agrupados (proveniência).
     """
     raw = construir_bruto(tmp_path / "raw")
     lake = tmp_path / "lake"
-    assert converter.convert(raw, lake, datasets=[dataset]).errors == []
+    res = converter.convert(raw, lake, datasets=[dataset])
+    assert (res.errors, res.warnings) == ([], [])
     cabecalho, linhas = _esperado(fixture_csv(fixture))
     assert tuple(cabecalho) == COLUNAS[esquema]
     (parquet,) = (lake / SOURCE_ID / dataset / particao).glob("*.parquet")
@@ -106,18 +120,48 @@ def test_fidelidade_lake_igual_ao_bruto(
     assert frame.height == len(linhas)
     assert frame.columns[: len(cabecalho)] == cabecalho  # mesma ordem da fonte
     assert set(frame.columns) - set(cabecalho) <= {"_origem"}
+    tipos = TIPOS[esquema]
     for i, coluna in enumerate(cabecalho):
-        origem = [linha[i] or None for linha in linhas]
+        origem = [_valor(linha[i], tipos.get(coluna)) for linha in linhas]
         assert sorted(frame[coluna].to_list(), key=str) == sorted(origem, key=str)
+        esperado = {"DOUBLE": pl.Float64, "TIMESTAMP": pl.Datetime("us")}.get(
+            tipos.get(coluna, ""), pl.String
+        )
+        assert frame.schema[coluna] == esperado, coluna
 
 
-def test_espacos_e_acentos_da_fonte_ficam_como_vieram(tmp_path: Path) -> None:
+def test_so_as_colunas_declaradas_em_tipos_deixam_de_ser_texto(
+    tmp_path: Path,
+) -> None:
+    """Códigos e identificadores seguem texto (``municipio_id`` é código)."""
+    raw, lake = construir_bruto(tmp_path / "raw"), tmp_path / "lake"
+    converter.convert(raw, lake)
+    mensal = pl.read_parquet(next((lake / "inpe/focos/ano=2026/mes=11").glob("*")))
+    historico = pl.read_parquet(
+        next((lake / "inpe/focos-historico/ano=2000").glob("*"))
+    )
+    for frame, esquema in ((mensal, "focos"), (historico, "anual-todos-satelites")):
+        texto = {c for c, t in frame.schema.items() if t == pl.String}
+        assert texto == (set(COLUNAS[esquema]) - set(TIPOS[esquema])) | (
+            {"_origem"} if esquema == "focos" else set()
+        )
+    assert {"id", "municipio_id", "estado_id", "pais_id"} <= set(
+        c for c, t in mensal.schema.items() if t == pl.String
+    )
+    assert "id_area_industrial" in {
+        c for c, t in historico.schema.items() if t == pl.String
+    }
+    assert mensal["municipio_id"].to_list()[0] == "1504802"
+
+
+def test_espacos_e_acentos_da_fonte(tmp_path: Path) -> None:
     raw = construir_bruto(tmp_path / "raw")
     lake = tmp_path / "lake"
     converter.convert(raw, lake, datasets=["focos"])
     (parquet,) = (lake / "inpe/focos/ano=2026/mes=11").glob("*.parquet")
     frame = pl.read_parquet(parquet)
-    assert "  -1.530900" in frame["lat"].to_list()  # espaços à esquerda preservados
+    assert -1.5309 in frame["lat"].to_list()  # '  -1.530900' sem os espaços
+    assert dt.datetime(2026, 11, 1, 1, 13, 30) in frame["data_hora_gmt"].to_list()
     assert "TOMÉ-AÇU" in frame["municipio"].to_list()
     assert "Amazônia" in frame["bioma"].to_list()
     assert frame.filter(pl.col("id").str.starts_with("8c3be1cf"))["frp"][0] is None
@@ -357,10 +401,10 @@ def test_inventory_vigente_superado_coberto_e_pasta_alheia(tmp_path: Path) -> No
     assert converter.inventory(tmp_path / "nao-existe") == []
 
 
-def test_era_dos_anuais_preenchidos_com_espacos_fica_como_a_fonte_publica(
+def test_era_dos_anuais_preenchidos_com_espacos_tem_numero_e_o_999_fica(
     tmp_path: Path,
 ) -> None:
-    """Anuais de 2018 a 2022 trazem ``" 14 "``; o lake guarda o texto como veio."""
+    """Anuais de 2018 a 2022 trazem ``" 14 "``: vira número; ``-999`` continua."""
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     corpo = fixture_csv("focos-anual-todos-satelites-preenchido")
     gravar(
@@ -369,13 +413,242 @@ def test_era_dos_anuais_preenchidos_com_espacos_fica_como_a_fonte_publica(
         zip_de(corpo, "focos_br_todos-sats_2022.csv"),
     )
     res = converter.convert(raw, lake, datasets=["focos-historico"])
-    assert (res.converted, res.errors) == (1, [])
+    assert (res.converted, res.errors, res.warnings) == (1, [], [])
     cabecalho, linhas = _esperado(corpo)
     (parquet,) = (lake / "inpe/focos-historico/ano=2022").glob("*.parquet")
     frame = pl.read_parquet(parquet)
     assert frame.columns == cabecalho
-    for i, coluna in enumerate(cabecalho):
-        assert frame[coluna].to_list() == [linha[i] or None for linha in linhas]
-    assert frame["numero_dias_sem_chuva"].to_list() == [" 14 ", " 0 ", " 27 "]
+    assert frame.height == len(linhas)
+    assert frame["latitude"].to_list() == [-11.4152, -19.48211, -4.21832]
+    assert frame["longitude"].to_list() == [-56.389099, -42.5312, -38.25533]
+    assert frame["numero_dias_sem_chuva"].to_list() == [14.0, 0.0, 27.0]
+    assert frame["risco_fogo"].to_list() == [0.1, -999.0, 1.0]  # -999 fica
+    assert frame["frp"].to_list() == [None, 1.6, 4.2]
+    # identificador de área industrial é código: texto, com os espaços da fonte
     assert frame["id_area_industrial"].to_list() == [" 0 ", " 220 ", " 0 "]
-    assert frame["risco_fogo"].to_list() == ["0.1", "-999", "1"]  # -999 fica
+
+
+# -- tipos: ausente, valor fora do formato, idempotência, esquema antigo -----------
+
+
+def _mes(lake: Path, ano: int, mes: int) -> pl.DataFrame:
+    pasta = lake / SOURCE_ID / "focos" / f"ano={ano}" / f"mes={mes}"
+    (arquivo,) = pasta.glob("*.parquet")
+    return pl.read_parquet(arquivo).sort("id")
+
+
+def test_999_vazio_e_espacos_no_focos(tmp_path: Path) -> None:
+    """``-999`` fica ``-999``; vazio vira nulo; os espaços saem na conversão."""
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    gravar(
+        raw / "focos-mensal",
+        "focos-mensal_2026-12@20261201.csv",
+        csv_focos(
+            linha_foco(
+                ID(1),
+                "2026-12-01",
+                "01:13:30",
+                dias_sem_chuva="-999",
+                precipitacao="0.0",
+                risco_fogo="-999",
+                lat=" -13.251600",
+                frp="",
+            ),
+            linha_foco(
+                ID(2),
+                "2026-12-01",
+                dias_sem_chuva="7",
+                precipitacao="0.42",
+                risco_fogo="0.79",
+            ),
+            linha_foco(ID(3), "2026-12-01"),  # sem produto de risco de fogo
+        ),
+    )
+    res = converter.convert(raw, lake, datasets=["focos"])
+    assert (res.converted, res.errors, res.warnings) == (1, [], [])
+    frame = _mes(lake, 2026, 12)
+    assert frame.height == 3
+    um, dois, tres = frame.iter_rows(named=True)
+    assert um["numero_dias_sem_chuva"] == -999.0 and um["risco_fogo"] == -999.0
+    assert um["precipitacao"] == 0.0 and um["lat"] == -13.2516
+    assert um["frp"] is None
+    assert um["data_hora_gmt"] == dt.datetime(2026, 12, 1, 1, 13, 30)
+    assert (dois["numero_dias_sem_chuva"], dois["risco_fogo"]) == (7.0, 0.79)
+    assert dois["frp"] == 52.7
+    assert tres["numero_dias_sem_chuva"] is None and tres["precipitacao"] is None
+    assert tres["risco_fogo"] is None
+    assert frame["municipio_id"].to_list() == ["1506005"] * 3  # código: texto
+
+
+def test_valor_fora_do_formato_nao_derruba_o_arquivo_e_e_contado(
+    tmp_path: Path,
+) -> None:
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    gravar(
+        raw / "focos-mensal",
+        "focos-mensal_2026-12@20261201.csv",
+        csv_focos(
+            linha_foco(ID(1), "2026-12-01", precipitacao="abc", frp='"52,7"'),
+            linha_foco(ID(2), "2026-12-01", precipitacao="0.5", lat="n/d"),
+            linha_foco(ID(3), "2026-12-01", "99:99:99"),
+        ),
+    )
+    res = converter.convert(raw, lake, datasets=["focos"])
+    assert res.errors == []
+    assert res.converted == 1
+    (aviso,) = res.warnings
+    assert aviso.startswith("focos-mensal_2026-12@20261201.csv:")
+    for parte in ("lat (1)", "data_hora_gmt (1)", "precipitacao (1)", "frp (1)"):
+        assert parte in aviso
+    frame = _mes(lake, 2026, 12)
+    assert frame.height == 3  # nenhuma linha se perde
+    assert frame["precipitacao"].to_list() == [None, 0.5, None]
+    assert frame["lat"].null_count() == 1
+    assert frame["data_hora_gmt"].null_count() == 1
+    assert check_dataset(lake / "inpe/focos") == []
+
+
+def test_historico_valor_fora_do_formato_e_contado_no_rodape(tmp_path: Path) -> None:
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    linhas = fixture_csv("focos-anual-todos-satelites-preenchido").decode().splitlines()
+    linhas[1] = linhas[1].replace(",5.1,", ",cinco,")  # precipitacao
+    linhas[2] = linhas[2].replace(",1.6", ',"1,6"')  # frp com vírgula decimal
+    linhas.append(linhas[3].replace("2022-12-02 16:13:00", "ontem"))
+    gravar(
+        raw / "focos-historico",
+        "focos-historico_2022@20231010.zip",
+        zip_de(("\n".join(linhas) + "\n").encode(), "focos_br_todos-sats_2022.csv"),
+    )
+    res = converter.convert(raw, lake, datasets=["focos-historico"])
+    assert res.errors == [] and res.converted == 1
+    (aviso,) = res.warnings
+    assert "data_pas (1)" in aviso and "precipitacao (1)" in aviso
+    assert "frp (1)" in aviso
+    (parquet,) = (lake / "inpe/focos-historico/ano=2022").glob("*.parquet")
+    frame = pl.read_parquet(parquet)
+    assert frame.height == 4
+    assert frame["precipitacao"].null_count() == 1
+    assert frame["data_pas"].null_count() == 1
+
+
+def test_reconverter_o_mesmo_bruto_grava_o_mesmo_conteudo(tmp_path: Path) -> None:
+    raw, lake = construir_bruto(tmp_path / "raw"), tmp_path / "lake"
+    converter.convert(raw, lake)
+    antes = {
+        p.relative_to(lake): pl.read_parquet(p) for p in sorted(lake.rglob("*.parquet"))
+    }
+    assert len(antes) == 3
+    segunda = converter.convert(raw, lake)
+    assert (segunda.converted, segunda.skipped) == (0, 3)
+    forcada = converter.convert(raw, lake, force=True)
+    assert (forcada.converted, forcada.errors) == (3, [])
+    depois = {
+        p.relative_to(lake): pl.read_parquet(p) for p in sorted(lake.rglob("*.parquet"))
+    }
+    assert depois.keys() == antes.keys()
+    for nome, frame in depois.items():
+        assert frame.schema == antes[nome].schema
+        assert frame.sort(frame.columns[0]).equals(antes[nome].sort(frame.columns[0]))
+
+
+def _lake_do_contrato_1(raw: Path, lake: Path) -> None:
+    """O lake como o conversor anterior o gravava: tudo texto, contrato 1."""
+    from quantilica.analytics.lake import DuckSource, GroupMember, LakeWriter
+
+    from inpe_fetcher import lake as modulo
+
+    mensal = raw / "focos-mensal" / "focos-mensal_2026-11@20261201.csv"
+    escritor = LakeWriter(
+        lake / SOURCE_ID / "focos", converter._descritor("focos"), force=False
+    )
+    escritor.write_group(
+        "focos_202611",
+        [
+            GroupMember(
+                src=mensal,
+                data=DuckSource(f"SELECT * FROM {modulo._read_csv(mensal)}"),
+                key=modulo.composite_file_key(mensal),
+            )
+        ],
+        partitions={"ano": 2026, "mes": 11},
+        converter="inpe-fetcher 0.1.0",
+        contract_version=1,
+        member_stats=True,
+    )
+    (anual,) = (raw / "focos-historico").glob("*.zip")
+    LakeWriter(
+        lake / SOURCE_ID / "focos-historico",
+        converter._descritor("focos-historico"),
+        force=False,
+    ).write_duckdb(
+        anual,
+        partitions={"ano": 2000},
+        separator=",",
+        encoding="utf-8",
+        header=True,
+        converter="inpe-fetcher 0.1.0",
+        quote='"',
+        escape='"',
+        decimal_comma=False,
+        members="*.csv",
+    )
+
+
+def test_parquet_antigo_em_texto_e_regravado_no_mesmo_arquivo(tmp_path: Path) -> None:
+    """O contrato 2 não deixa Parquet do contrato 1 (texto) misturado com o novo."""
+    raw, lake = construir_bruto(tmp_path / "raw"), tmp_path / "lake"
+    (raw / "focos-diario" / "focos-diario_2026-12-09@20261209.csv").unlink()
+    _lake_do_contrato_1(raw, lake)
+    antigos = sorted(lake.rglob("*.parquet"))
+    assert len(antigos) == 2
+    assert pl.read_parquet(antigos[0]).schema["lat"] == pl.String
+    assert CONTRATO == 2
+
+    res = converter.convert(raw, lake)
+    assert (res.converted, res.skipped, res.errors) == (2, 0, [])
+    assert sorted(lake.rglob("*.parquet")) == antigos  # os mesmos arquivos, sem soma
+    for dataset, particao, coluna in (
+        ("focos", "ano=2026/mes=11", "lat"),
+        ("focos-historico", "ano=2000", "latitude"),
+    ):
+        (arquivo,) = (lake / SOURCE_ID / dataset / particao).glob("*")
+        assert pl.read_parquet(arquivo).schema[coluna] == pl.Float64
+    assert converter.convert(raw, lake).skipped == 2  # e agora estão em dia
+    for dataset_id in converter.datasets():
+        assert check_dataset(lake / SOURCE_ID / dataset_id) == []
+
+
+# -- fumaça com bruto real (opcional) --------------------------------------------
+
+
+@pytest.mark.skipif(
+    not os.environ.get("INPE_RAW_DIR"), reason="INPE_RAW_DIR não definido"
+)
+def test_fumaca_com_o_bruto_real(tmp_path: Path) -> None:
+    """Converte uma amostra do bruto real e confere linhas, tipos e falhas.
+
+    ``INPE_RAW_DIR`` é a pasta com ``focos-mensal``, ``focos-diario`` e
+    ``focos-historico``. Só lê; copia um arquivo de cada pasta para o teste.
+    """
+    import shutil
+
+    origem = Path(os.environ["INPE_RAW_DIR"])
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    for pasta in ("focos-mensal", "focos-diario", "focos-historico"):
+        arquivos = sorted(
+            p for p in (origem / pasta).glob("*") if not p.name.endswith(".json")
+        )
+        if not arquivos:
+            continue
+        (raw / pasta).mkdir(parents=True)
+        shutil.copy(min(arquivos, key=lambda p: p.stat().st_size), raw / pasta)
+    res = converter.convert(raw, lake)
+    assert res.errors == []
+    parquets = sorted(lake.rglob("*.parquet"))
+    assert parquets
+    for parquet in parquets:
+        frame = pl.read_parquet(parquet)
+        assert frame.height > 0
+        lat = "lat" if "lat" in frame.columns else "latitude"
+        assert frame.schema[lat] == pl.Float64
+        print(parquet.name, frame.height, res.warnings)  # noqa: T201

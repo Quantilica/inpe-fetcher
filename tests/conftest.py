@@ -181,6 +181,9 @@ def linha_foco(id_: str, dia: str, hora: str = "00:00:00", **extra: str) -> str:
         "pais_id": "33",
         "bioma": "Amazônia",
         "frp": "52.7",
+        "dias_sem_chuva": "",
+        "precipitacao": "",
+        "risco_fogo": "",
     }
     campos.update(extra)
     return ",".join(
@@ -196,9 +199,9 @@ def linha_foco(id_: str, dia: str, hora: str = "00:00:00", **extra: str) -> str:
             campos["municipio_id"],
             campos["estado_id"],
             campos["pais_id"],
-            "",
-            "",
-            "",
+            campos["dias_sem_chuva"],
+            campos["precipitacao"],
+            campos["risco_fogo"],
             campos["bioma"],
             campos["frp"],
         ]
