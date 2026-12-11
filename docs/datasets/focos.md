@@ -19,7 +19,7 @@ dataset:
     - {desde: "2023-01", mudanca: "o esquema de 16 colunas, com id (UUID), municipio_id e frp, existe só daqui em diante; antes só há o anual de 13 colunas, sem id (focos-historico)"}
     - {desde: "2024-01", mudanca: "o arquivo mensal deixa de ser ZIP e passa a ser CSV, com o mesmo esquema"}
   revisado_em: 2026-12-11
-  versao_fetcher: 0.1.0
+  versao_fetcher: 0.2.0
 ---
 
 # Focos de queimadas, 2023 em diante
@@ -51,7 +51,7 @@ Cada linha é um foco de calor que um satélite detectou no Brasil: onde (latitu
 | Dados pessoais | nenhum |
 | Eras | 2023-01: o esquema de 16 colunas, com id (UUID), municipio_id e frp, existe só daqui em diante; antes só há o anual de 13 colunas, sem id (focos-historico); 2024-01: o arquivo mensal deixa de ser ZIP e passa a ser CSV, com o mesmo esquema |
 | Revisado em | 2026-12-11 |
-| Versão do fetcher | 0.1.0 |
+| Versão do fetcher | 0.2.0 |
 
 ## Origem e coleta
 

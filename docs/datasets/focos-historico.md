@@ -20,7 +20,7 @@ dataset:
     - {desde: "2014-01", mudanca: "numero_dias_sem_chuva, precipitacao e risco_fogo passam a vir preenchidos (vazios em 1998 a 2013); frp só aparece a partir de 2018 (algumas linhas em 2013 e 2017)"}
     - {desde: "2018-01", mudanca: "frp preenchido em mais da metade das linhas; até 2022 os campos de latitude, longitude, dias sem chuva e id_area_industrial vêm preenchidos com espaços (` 14 `, ` 0 `)"}
   revisado_em: 2026-12-11
-  versao_fetcher: 0.1.0
+  versao_fetcher: 0.2.0
 ---
 
 # Focos de queimadas, 1998 a 2022, todos os satélites
@@ -52,7 +52,7 @@ Série histórica dos focos de calor no Brasil de 1998 a 2022, de todos os saté
 | Dados pessoais | nenhum |
 | Eras | 1998-01: numero_dias_sem_chuva, precipitacao, risco_fogo e frp vêm vazios; só os satélites NOAA-12 e ATSR em 1998; 2014-01: numero_dias_sem_chuva, precipitacao e risco_fogo passam a vir preenchidos (vazios em 1998 a 2013); frp só aparece a partir de 2018 (algumas linhas em 2013 e 2017); 2018-01: frp preenchido em mais da metade das linhas; até 2022 os campos de latitude, longitude, dias sem chuva e id_area_industrial vêm preenchidos com espaços (` 14 `, ` 0 `) |
 | Revisado em | 2026-12-11 |
-| Versão do fetcher | 0.1.0 |
+| Versão do fetcher | 0.2.0 |
 
 ## Origem e coleta
 

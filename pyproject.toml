@@ -1,6 +1,6 @@
 [project]
 name = "inpe-fetcher"
-version = "0.1.0"
+version = "0.2.0"
 description = "Coletor e conversor Lake Hive dos focos de queimadas do INPE (Programa Queimadas)"
 readme = "README.md"
 authors = [
