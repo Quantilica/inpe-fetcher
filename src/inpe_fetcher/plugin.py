@@ -267,7 +267,7 @@ def convert(
     try:
         from inpe_fetcher import lake
     except ImportError as exc:
-        raise RuntimeError(
+        raise ImportError(
             "Conversão para o lake requer o extra 'analysis'. "
             "Instale com: quantilica install inpe --extra analysis"
         ) from exc
