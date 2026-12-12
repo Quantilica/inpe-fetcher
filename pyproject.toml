@@ -39,7 +39,7 @@ dependencies = [
 
 [project.optional-dependencies]
 analysis = [
-    "duckdb>=1.0.0",
+    "duckdb>=1.4.2",
     "polars>=1.0.0",
     "quantilica-analytics>=0.18.1",
 ]
