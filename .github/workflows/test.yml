@@ -43,5 +43,6 @@ jobs:
       python-versions: '["3.12","3.13","3.14"]'
       python-versions-quick: '["3.12","3.13"]'
       extras: "analysis"
+      pyright: blocking
       # Job extra: roda a suíte com as menores versões que o pyproject aceita (informativo).
       piso: informative
