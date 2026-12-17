@@ -112,6 +112,7 @@ O Parquet é tipado pelo contrato de colunas do fetcher (`contratos/focos-histor
 - **Emenda com `focos`.** O anual de 2023 em diante descreve os mesmos focos que o mensal, com outro esquema (sem identificador). O lake usa o mensal, então `focos-historico` termina em 2022 e `focos` começa em 2023: não há sobreposição, e não se deve juntar o anual de 2023 do bruto com `focos`.
 - Conferido em 2026-12-09 com o fetcher 0.1.0, no anual de 2000 (123.453 linhas = bruto).
 - Tipos conferidos em 2026-12-11 nos anuais de 1998 (139.222 linhas), 2014 (1.855.400), 2018 (1.826.081) e 2022 (4.590.402), todos com as linhas do bruto: os nulos de cada coluna tipada são os mesmos do bruto (vazios), o `-999` de `numero_dias_sem_chuva` e `risco_fogo` foi mantido (2022: 68.909 e 51.091) e nenhum valor ficou fora do formato.
+- Contrato conferido em 2026-12-17 sobre os 25 anuais de 1998 a 2022 (42.569.166 linhas, as mesmas do lake anterior): nenhum valor ficou fora do formato e cada valor é igual ao do lake anterior (comparação coluna a coluna, com o `-999` mantido).
 
 ## Exemplos
 

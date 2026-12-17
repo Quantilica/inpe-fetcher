@@ -114,6 +114,7 @@ O Parquet é tipado pelo contrato de colunas do fetcher (`contratos/focos.column
 - **Antes de 2023.** Para os anos até 2022, use `focos-historico`, que tem 13 colunas e não tem `identificador_foco` nem `codigo_municipio_ibge`. As duas séries se emendam em 2022/2023, mas não são o mesmo esquema.
 - Conferido em 2026-12-09 com o fetcher 0.1.0, em 2023-01 (40.979 linhas = bruto) e 2026-12 (89.847 do mensal + 721 do diário do dia 9 = 90.568 linhas, 90.568 `identificador_foco` distintos).
 - Tipos conferidos em 2026-12-11, em 2023-01 (40.979 linhas = bruto; 1.628 `-999` em `numero_dias_sem_chuva` e 680 em `risco_fogo` mantidos; 4.407 nulos nas três colunas de risco de fogo e 356 em `potencia_radiativa_fogo`, os mesmos do bruto) e no diário de 2026-12-10 (9.127 linhas; 306 e 44 `-999`; 823 nulos em `potencia_radiativa_fogo`). Nenhum valor fora do formato.
+- Contrato conferido em 2026-12-17 sobre todo o bruto vigente (48 meses, de 2023-01 a 2026-12, 19.979.935 linhas, as mesmas do lake anterior): nenhum valor ficou fora do formato e cada valor é igual ao do lake anterior (comparação coluna a coluna, com o `-999` mantido).
 
 ## Exemplos
 
