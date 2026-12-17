@@ -1,0 +1,115 @@
+# Contrato de colunas do dataset inpe/focos-historico.
+# Lido por inpe_fetcher.lake.contrato(); descreve o CSV do Programa Queimadas (UTF-8, vírgula, ponto decimal,
+# instante em UTC) e o Parquet tipado que o conversor grava.
+# O -999 de numero_dias_sem_chuva e risco_fogo (valor ausente, na prática) NÃO é sentinela: fica como número
+# -999, porque as páginas do INPE conferidas não explicam o -999 e ele convive com campo vazio.
+
+[dataset]
+id = "focos-historico"
+contract_version = 3
+colunas_extras = "erro"
+
+
+[[coluna]]
+nome = "latitude"
+nome_na_fonte = ["latitude"]
+tipo = "float64"
+separador_decimal = "."
+unidade = "graus"
+obrigatoria = true
+descricao = "Latitude do foco, em graus decimais (sul negativo). A fonte a publica com espaços à esquerda (e à direita em 2018 a 2022), que saem na conversão."
+
+[[coluna]]
+nome = "longitude"
+nome_na_fonte = ["longitude"]
+tipo = "float64"
+separador_decimal = "."
+unidade = "graus"
+obrigatoria = true
+descricao = "Longitude do foco, em graus decimais (oeste negativo). A fonte a publica com espaços à esquerda (e à direita em 2018 a 2022), que saem na conversão."
+
+[[coluna]]
+nome = "data_hora_passagem"
+nome_na_fonte = ["data_pas"]
+tipo = "timestamp_utc"
+formato = "iso"
+obrigatoria = true
+descricao = "Data e hora da passagem do satélite, em UTC, com resolução de segundos."
+
+[[coluna]]
+nome = "nome_satelite"
+nome_na_fonte = ["satelite"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome do satélite (ou sensor) que detectou o foco, como a fonte o publica (por exemplo AQUA_M-T, NOAA-20, GOES-16, METOP-B)."
+
+[[coluna]]
+nome = "nome_pais"
+nome_na_fonte = ["pais"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome do país do foco."
+
+[[coluna]]
+nome = "nome_uf"
+nome_na_fonte = ["estado"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome da unidade da federação do foco, em maiúsculas."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["municipio"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome do município do foco, em maiúsculas."
+
+[[coluna]]
+nome = "nome_bioma"
+nome_na_fonte = ["bioma"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome do bioma do ponto (Amazônia, Cerrado, Caatinga, Mata Atlântica, Pampa ou Pantanal). Vazio em algumas linhas."
+
+[[coluna]]
+nome = "numero_dias_sem_chuva"
+nome_na_fonte = ["numero_dias_sem_chuva"]
+tipo = "float64"
+separador_decimal = "."
+unidade = "dias"
+obrigatoria = true
+descricao = "Número de dias seguidos sem chuva até o foco, segundo o produto de risco de fogo do Programa Queimadas; a fonte só traz valores inteiros, mas a coluna fica decimal como as outras medidas. O valor -999 é o que a fonte escreve quando não há valor e fica literal: as páginas do INPE conferidas não explicam o -999 e o campo também vem vazio em outras linhas, então a troca por nulo fica com quem analisa. Vazio de 1998 a 2013."
+
+[[coluna]]
+nome = "precipitacao"
+nome_na_fonte = ["precipitacao"]
+tipo = "float64"
+separador_decimal = "."
+unidade = "mm"
+obrigatoria = true
+descricao = "Precipitação associada ao foco, no produto de risco de fogo do Programa Queimadas. Vazia de 1998 a 2013."
+
+[[coluna]]
+nome = "risco_fogo"
+nome_na_fonte = ["risco_fogo"]
+tipo = "float64"
+separador_decimal = "."
+unidade = "índice de 0 a 1"
+obrigatoria = true
+descricao = "Índice de risco de fogo do ponto, de 0 a 1. O valor -999 é o que a fonte escreve quando não há valor e fica literal: as páginas do INPE conferidas não explicam o -999 e o campo também vem vazio em outras linhas, então a troca por nulo fica com quem analisa. Vazio de 1998 a 2013."
+
+[[coluna]]
+nome = "codigo_area_industrial"
+nome_na_fonte = ["id_area_industrial"]
+tipo = "string"
+obrigatoria = true
+descricao = "Código da área industrial em que o foco caiu (0 quando não é o caso), como texto. De 2018 a 2022 a fonte o publica com espaços nas pontas (\" 0 \"), que ficam como vieram."
+
+[[coluna]]
+nome = "potencia_radiativa_fogo"
+nome_na_fonte = ["frp"]
+tipo = "float64"
+separador_decimal = "."
+unidade = "MW"
+obrigatoria = true
+descricao = "Potência radiativa do fogo (FRP, na sigla em inglês) da detecção; nula quando o sensor não a mede. Praticamente vazia até 2017."

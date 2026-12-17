@@ -11,16 +11,16 @@ Dois datasets, que juntos cobrem de 1998 em diante sem sobreposição:
   sem ``id``. De 2023 em diante o anual existe na fonte, mas o mensal manda (tem
   ``id``), então o anual desses anos não vai para o lake.
 
-Nenhuma coluna é descartada nem renomeada. O DuckDB lê tudo como texto
-(``all_varchar``, o que preserva códigos e identificadores) e, depois da leitura,
-as colunas de :data:`~inpe_fetcher.constants.TIPOS` ganham tipo: latitude, longitude,
-dias sem chuva, precipitação, risco de fogo e potência radiativa viram ``Float64``, e o
-instante da passagem do satélite vira ``Timestamp`` (UTC, microssegundos). Os espaços
-das pontas que a fonte põe em latitude e longitude saem na conversão do tipo. Campo
-vazio é nulo e o ``-999`` que a fonte usa para "sem valor" continua ``-999``; ``id``,
-códigos (``municipio_id``, ``estado_id``...), nomes e ``id_area_industrial`` seguem
-texto. Valor que não casa com o tipo vira nulo, é contado e vai para os avisos da
-conversão; nenhuma linha é descartada.
+O Parquet é tipado pelo contrato de colunas de cada dataset
+(``contratos/<dataset_id>.columns.toml``, empacotado e lido por :func:`contrato`):
+nomes descritivos (``latitude``, ``nome_uf``, ``codigo_municipio_ibge``...), latitude,
+longitude, dias sem chuva, precipitação, risco de fogo e potência radiativa em
+``float64`` e o instante da passagem do satélite em ``timestamp_utc``. Os espaços
+das pontas que a fonte põe em latitude e longitude saem na conversão. Campo vazio é
+nulo e o ``-999`` que a fonte usa para "sem valor" continua ``-999`` (a fonte não o
+explica); ``id``, códigos e nomes seguem texto. Nenhuma coluna é descartada e
+nenhuma linha se perde: valor que não casa com o tipo vira nulo, dentro do limite
+do contrato, é contado e vai para os avisos da conversão.
 
 O conversor não usa o ``SpecLakeConverter`` porque o ``focos`` junta vários brutos
 num Parquet só, com regra de cobertura entre eles (``write_group``).
@@ -39,16 +39,16 @@ import tempfile
 import zipfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
 from pathlib import Path
 
-import duckdb
 import polars as pl
 
 try:
     from quantilica.analytics.lake import (
         LAKE_SCRATCH_ENV,
         ConvertResult,
-        DuckSource,
         GroupMember,
         LakeWriter,
     )
@@ -59,8 +59,10 @@ except ImportError as exc:
         "--index https://index.quantilica.com/simple/"
     ) from exc
 
-from quantilica.analytics.schema import DataContract, Field
+from quantilica.analytics.lake_tipos import TiposError, conform_polars
+from quantilica.analytics.schema import DataContract
 from quantilica.core.lake import (
+    SCHEMA_VERSION,
     DatasetDescriptor,
     Planned,
     composite_file_key,
@@ -70,14 +72,14 @@ from quantilica.core.lake import (
 
 from inpe_fetcher import __version__
 
-from .constants import ANO_FIM_HISTORICO, COLUNAS, TIPOS
+from .constants import ANO_FIM_HISTORICO, COLUNAS
 
 __all__ = [
-    "CONTRATO",
     "PARTICOES",
     "SOURCE_ID",
     "Bruto",
     "InpeConverter",
+    "contrato",
     "converter",
     "ler_brutos",
 ]
@@ -85,11 +87,44 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 SOURCE_ID = "inpe"
-CONTRATO = 2
-"""Versão do contrato de conversão; subir quando o formato do Parquet mudar.
+CONTRACTS_PACKAGE = "inpe_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
 
-A 1 gravava tudo como texto; a 2 tipa as colunas de :data:`TIPOS`. Parquet de
-versão anterior não é "em dia": a próxima conversão o regrava no mesmo arquivo."""
+
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Contrato de colunas empacotado de ``dataset_id`` (em cache).
+
+    O contrato é ``contratos/<dataset_id>.columns.toml`` dentro do pacote, lido por
+    :mod:`importlib.resources` para valer também a partir de uma wheel.
+
+    Raises:
+        FileNotFoundError: O dataset não tem contrato empacotado.
+        ContratoInvalido: O contrato quebra as regras de um contrato tipado.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+
+
+def _uma_linha(exc: BaseException, limite: int = 900) -> str:
+    """A mensagem de erro em uma linha, para a falha de cast manter coluna e exemplos.
+
+    O motor lista as colunas nas linhas depois da primeira; ficar só com a primeira
+    esconderia qual coluna quebrou.
+    """
+    partes = [linha.strip() for linha in str(exc).splitlines() if linha.strip()]
+    texto = " ".join(partes) if partes else repr(exc)
+    return texto if len(texto) <= limite else texto[: limite - 1] + "…"
+
 
 PARTICOES: dict[str, tuple[str, ...]] = {
     "focos": ("ano", "mes"),
@@ -214,28 +249,20 @@ def _meses(raiz: Path) -> tuple[dict[tuple[int, int], _Mes], list[Bruto]]:
 # --- leitura dos CSVs ----------------------------------------------------------
 
 
-def _literal(valor: str) -> str:
-    return "'" + valor.replace("'", "''") + "'"
+def _ler_texto(caminho: Path) -> pl.LazyFrame:
+    """A leitura de um CSV do INPE: tudo texto, campo vazio é nulo.
 
-
-def _read_csv(caminho: Path) -> str:
-    """A leitura de um CSV do INPE no DuckDB: tudo texto, campo vazio é nulo.
-
-    Os tipos entram depois, em :func:`_tipar`.
+    Os nomes e os tipos entram depois, pelo contrato.
     """
-    argumentos = [
-        f"[{_literal(str(caminho))}]",
-        "delim=','",
-        "header=true",
-        "all_varchar=true",
-        "encoding='utf-8'",
-        "null_padding=true",
-        "strict_mode=false",
-        "comment=''",
-        "quote='\"'",
-        "escape='\"'",
-    ]
-    return f"read_csv({', '.join(argumentos)})"
+    return pl.scan_csv(
+        caminho,
+        separator=",",
+        has_header=True,
+        infer_schema=False,
+        encoding="utf8",
+        quote_char='"',
+        truncate_ragged_lines=False,
+    )
 
 
 def _cabecalho(caminho: Path) -> tuple[str, ...]:
@@ -289,75 +316,12 @@ def _csv_do_bruto(path: Path, pilha: contextlib.ExitStack) -> Path:
     return destino
 
 
-# --- tipos ---------------------------------------------------------------------
-
-
-def _ident(coluna: str) -> str:
-    return '"' + coluna.replace('"', '""') + '"'
-
-
-def _conversao(coluna: str, tipo: str) -> str:
-    """O ``TRY_CAST`` de uma coluna de texto; o ``TRIM`` tira os espaços da fonte."""
-    return f"TRY_CAST(TRIM({_ident(coluna)}) AS {tipo})"
-
-
-def _tipar(esquema: str, fonte: str) -> str:
-    """A consulta que dá os tipos de :data:`TIPOS` às colunas de ``fonte``.
-
-    ``fonte`` é uma consulta que devolve as colunas do esquema, todas em texto.
-    As colunas ficam na ordem da fonte; as que não têm tipo seguem como estão.
-    """
-    tipos = TIPOS[esquema]
-    lista = ", ".join(
-        f"{_conversao(c, tipos[c])} AS {_ident(c)}" if c in tipos else _ident(c)
-        for c in COLUNAS[esquema]
-    )
-    return f"SELECT {lista} FROM ({fonte}) AS t"
-
-
-def _falhas(esquema: str, fonte: str) -> dict[str, int]:
-    """Quantos valores não nulos de cada coluna tipada não casam com o tipo.
-
-    Esses valores viram nulo na conversão (a linha fica). Devolve só as colunas com
-    falha; vazio quando tudo casa.
-    """
-    tipos = TIPOS[esquema]
-    contagens = ", ".join(
-        f"count(*) FILTER (WHERE {_ident(c)} IS NOT NULL "
-        f"AND {_conversao(c, t)} IS NULL)"
-        for c, t in tipos.items()
-    )
-    conexao = duckdb.connect()
-    try:
-        linha = conexao.execute(f"SELECT {contagens} FROM ({fonte}) AS t").fetchone()
-    finally:
-        conexao.close()
-    assert linha is not None
-    return {c: int(n) for c, n in zip(tipos, linha, strict=True) if n}
-
-
 def _aviso(arquivo: str, falhas: dict[str, int]) -> str:
     colunas = ", ".join(f"{c} ({n})" for c, n in falhas.items())
     return (
         f"{arquivo}: valores fora do formato do tipo viraram nulo, por coluna: "
         f"{colunas}"
     )
-
-
-_DTYPES: dict[str, pl.DataType | type[pl.DataType]] = {
-    "DOUBLE": pl.Float64,
-    "TIMESTAMP": pl.Datetime("us"),
-}
-
-
-def _contrato(esquema: str, dataset_id: str) -> DataContract:
-    """O contrato de tipos de um dataset lido pelo ``write_duckdb``."""
-    tipos = TIPOS[esquema]
-    campos = [
-        Field(c, _DTYPES[tipos[c]] if c in tipos else pl.String)
-        for c in COLUNAS[esquema]
-    ]
-    return DataContract(dataset_id, campos, version=CONTRATO)
 
 
 # --- conversor -----------------------------------------------------------------
@@ -383,6 +347,7 @@ class InpeConverter:
             alias=dataset_id,
             partition_keys=list(chaves),
             partition_types=partition_types_for(chaves),
+            schema_version=SCHEMA_VERSION,
         )
 
     # -- inventário ----------------------------------------------------------
@@ -454,7 +419,7 @@ class InpeConverter:
             self._descritor("focos-historico"),
             force=force,
         )
-        contrato = _contrato("anual-todos-satelites", "focos-historico")
+        tipado = contrato("focos-historico")
         with escritor.session():
             for bruto in alvo:
                 try:
@@ -470,11 +435,10 @@ class InpeConverter:
                         escape='"',
                         decimal_comma=False,
                         members="*.csv",
-                        contract=contrato,
+                        contract=tipado,
                     )
                 except Exception as exc:
-                    primeira = (str(exc).strip().splitlines() or [repr(exc)])[0]
-                    resultado.errors.append(f"{bruto.path.name}: {primeira}")
+                    resultado.errors.append(f"{bruto.path.name}: {_uma_linha(exc)}")
                     continue
                 if feito.status == "skipped":
                     resultado.skipped += 1
@@ -491,6 +455,7 @@ class InpeConverter:
         meses, _ = _meses(raiz)
         if not meses:
             return
+        tipado = contrato("focos")
         escritor = LakeWriter(
             lago / SOURCE_ID / "focos", self._descritor("focos"), force=force
         )
@@ -498,24 +463,45 @@ class InpeConverter:
             for (ano, mes), plano in sorted(meses.items()):
                 brutos = [plano.mensal] if plano.mensal else []
                 brutos += sorted(plano.diarios, key=_ordem)
+                grupo = f"focos_{ano}{mes:02d}"
+                particoes = {"ano": ano, "mes": mes}
                 try:
+                    # Antes de ler qualquer CSV: o mês que já está no lake com os
+                    # mesmos brutos e o mesmo contrato é pulado sem tipar nada.
+                    leves = [
+                        GroupMember(
+                            src=b.path,
+                            data=pl.DataFrame(),
+                            key=composite_file_key(b.path),
+                            contract=tipado,
+                        )
+                        for b in brutos
+                    ]
+                    if escritor.is_current_group(
+                        grupo,
+                        leves,
+                        partitions=particoes,
+                        contract_version=tipado.version,
+                        member_stats=True,
+                    ):
+                        resultado.skipped += len(brutos)
+                        continue
                     with contextlib.ExitStack() as pilha:
                         membros = [
                             self._membro(b, plano.mensal, pilha, resultado.warnings)
                             for b in brutos
                         ]
                         feito = escritor.write_group(
-                            f"focos_{ano}{mes:02d}",
+                            grupo,
                             membros,
-                            partitions={"ano": ano, "mes": mes},
+                            partitions=particoes,
                             converter=f"{SOURCE_ID}-fetcher {self.version}",
-                            contract_version=CONTRATO,
+                            contract_version=tipado.version,
                             member_stats=True,
                         )
                 except Exception as exc:
-                    primeira = (str(exc).strip().splitlines() or [repr(exc)])[0]
                     resultado.errors.append(
-                        f"focos ano={ano} mes={mes:02d}: {primeira}"
+                        f"focos ano={ano} mes={mes:02d}: {_uma_linha(exc)}"
                     )
                     continue
                 resultado.converted += len(feito.written)
@@ -528,35 +514,41 @@ class InpeConverter:
         pilha: contextlib.ExitStack,
         avisos: list[str],
     ) -> GroupMember:
-        """O membro de um bruto no grupo do mês.
+        """O membro de um bruto no grupo do mês, já tipado pelo contrato.
 
         O mensal entra inteiro. O diário perde as linhas cujo ``id`` já está no
         mensal do mesmo mês (a regra de cobertura por data deixa de fora o diário
         que o mensal já traz; este filtro cobre o resto, as linhas que as duas
-        gravações têm em comum). As colunas de :data:`TIPOS` saem tipadas; valor que
-        não casa com o tipo vira nulo e entra em ``avisos``.
+        gravações têm em comum). Valor que não casa com o tipo vira nulo, dentro do
+        limite do contrato, e entra em ``avisos``.
+
+        Raises:
+            ValueError: O cabeçalho não é o do esquema ``focos``.
+            LakeError: Mais valores fora do tipo do que o contrato tolera, ou
+                coluna que o contrato não declara (mensagem completa do motor).
         """
-
-        def dados() -> DuckSource:
-            _conferir(bruto.path, "focos")
-            csv_proprio = _csv_do_bruto(bruto.path, pilha)
-            leitura = f"SELECT * FROM {_read_csv(csv_proprio)}"
-            if mensal is None or bruto.grupo == "focos-mensal":
-                texto = leitura
-            else:
-                csv_mensal = _csv_do_bruto(mensal.path, pilha)
-                texto = (
-                    f"SELECT d.* FROM ({leitura}) AS d WHERE NOT EXISTS ("
-                    f"SELECT 1 FROM {_read_csv(csv_mensal)} AS m WHERE m.id = d.id)"
-                )
-            if falhas := _falhas("focos", texto):
-                aviso = _aviso(bruto.path.name, falhas)
-                logger.warning(aviso)
-                avisos.append(aviso)
-            return DuckSource(_tipar("focos", texto))
-
+        tipado = contrato("focos")
+        _conferir(bruto.path, "focos")
+        quadro = _ler_texto(_csv_do_bruto(bruto.path, pilha))
+        if mensal is not None and bruto.grupo != "focos-mensal":
+            ids = _ler_texto(_csv_do_bruto(mensal.path, pilha)).select("id")
+            quadro = quadro.join(ids, on="id", how="anti")
+        try:
+            conforme = conform_polars(quadro, tipado, partition_keys=("ano", "mes"))
+        except TiposError as exc:
+            raise ValueError(f"{bruto.path.name}: {exc}") from exc
+        if conforme.cast_nulls:
+            aviso = _aviso(bruto.path.name, dict(conforme.cast_nulls))
+            logger.warning(aviso)
+            avisos.append(aviso)
         return GroupMember(
-            src=bruto.path, data=dados, key=composite_file_key(bruto.path)
+            src=bruto.path,
+            data=conforme.data,
+            key=composite_file_key(bruto.path),
+            contract=tipado,
+            cast_nulls=conforme.cast_nulls,
+            cast_report=conforme.cast_report,
+            missing_columns=conforme.missing,
         )
 
 
