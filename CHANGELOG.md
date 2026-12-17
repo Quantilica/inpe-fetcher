@@ -7,6 +7,20 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Contrato de colunas por dataset** (`src/inpe_fetcher/contratos/focos.columns.toml` e `focos-historico.columns.toml`, empacotados com o fetcher e lidos por `inpe_fetcher.lake.contrato()`): nomes descritivos, nome na fonte, tipo, descrição e unidade de cada coluna. A tabela Variáveis das páginas em `docs/datasets/` passa a derivar deles.
+
+### Alterado
+
+- **BREAKING (para quem lê o lake): os nomes das colunas mudam** (`contract_version` 3, `quantilica.schema_version` 2). `focos`: `id` → `identificador_foco`, `lat` → `latitude`, `lon` → `longitude`, `data_hora_gmt` → `data_hora_passagem`, `satelite` → `nome_satelite`, `municipio` → `nome_municipio`, `estado` → `nome_uf`, `pais` → `nome_pais`, `municipio_id` → `codigo_municipio_ibge`, `estado_id` → `codigo_uf`, `pais_id` → `codigo_pais`, `bioma` → `nome_bioma`, `frp` → `potencia_radiativa_fogo`. `focos-historico`: `data_pas` → `data_hora_passagem`, `satelite` → `nome_satelite`, `pais` → `nome_pais`, `estado` → `nome_uf`, `municipio` → `nome_municipio`, `bioma` → `nome_bioma`, `id_area_industrial` → `codigo_area_industrial`, `frp` → `potencia_radiativa_fogo`. Os valores não mudam; `numero_dias_sem_chuva`, `precipitacao`, `risco_fogo` e `latitude`/`longitude` do histórico mantêm o nome. O instante da passagem passa de `timestamp` sem fuso para `timestamp` com fuso UTC (o mesmo instante). Um lake gerado por versões anteriores precisa ser reconstruído (`convert --force` não basta: misturaria colunas antigas e novas).
+- O `-999` de `numero_dias_sem_chuva` e `risco_fogo` continua `-999` (sem sentinela no contrato): as páginas do INPE conferidas não explicam o valor.
+- Um valor que não casa com o tipo continua virando nulo, com aviso, mas só até 0,1% dos valores da coluna; acima disso a conversão do arquivo (ou do mês) falha, com a coluna e exemplos na mensagem completa do motor.
+- O `focos` tipa cada arquivo do mês com o contrato antes de gravar o grupo, e um mês que já está em dia é pulado sem ler os CSV.
+- Uma coluna do CSV que o contrato não declara faz a conversão falhar, com o nome da coluna na mensagem.
+- `inpe_fetcher.constants.TIPOS` e `inpe_fetcher.lake.CONTRATO` saem: os tipos e a versão vêm do contrato.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+
 ## [0.2.2] - 2026-12-13
 
 ### Corrigido

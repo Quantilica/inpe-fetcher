@@ -40,10 +40,18 @@ gh attestation verify <arquivo>.whl --repo Quantilica/inpe-fetcher
 
 | Dataset | Conteúdo | Desde |
 |---|---|---|
-| `focos` | Focos de queimadas com `id`, município, bioma e potência radiativa: o mensal e, no mês aberto, os diários que o mensal ainda não traz | 2023-01 |
-| `focos-historico` | Focos de todos os satélites, sem `id`, um arquivo por ano | 1998 a 2022 |
+| `focos` | Focos de queimadas com identificador (`identificador_foco`), município, bioma e potência radiativa: o mensal e, no mês aberto, os diários que o mensal ainda não traz | 2023-01 |
+| `focos-historico` | Focos de todos os satélites, sem identificador do foco, um arquivo por ano | 1998 a 2022 |
 
 A documentação de cada dataset (variáveis, cuidados de uso, exemplos) está em [`docs/`](docs/README.md). O comando `list` mostra também o que a fonte publica e o pacote ainda não coleta (o anual do satélite de referência e as pastas da América do Sul).
+
+### Contrato de colunas
+
+Cada dataset do lake tem um contrato de colunas, um arquivo `contratos/<dataset_id>.columns.toml` empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no lake, o nome dela na fonte, o tipo e a descrição e a unidade que alimentam a documentação. O conversor o lê por `inpe_fetcher.lake.contrato(dataset_id)` e o rodapé de cada Parquet registra `quantilica.schema_version`, a versão e o SHA-256 do contrato.
+
+- Uma coluna do CSV que o contrato não declara faz a conversão falhar, com o nome da coluna na mensagem; mais de 0,1% de valores fora do tipo numa coluna também.
+- O `-999` de `numero_dias_sem_chuva` e `risco_fogo` fica como número: o contrato não o declara como nulo.
+- Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos, sem `--force`.
 
 ## Uso via CLI
 

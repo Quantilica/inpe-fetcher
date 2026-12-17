@@ -20,7 +20,7 @@ descricao = "Identificador do foco (UUID); é a chave."
 
 [[coluna]]
 nome = "latitude"
-nome_na_fonte = ["lat", "latitude"]
+nome_na_fonte = ["lat"]
 tipo = "float64"
 separador_decimal = "."
 unidade = "graus"
@@ -29,7 +29,7 @@ descricao = "Latitude do foco, em graus decimais (sul negativo). A fonte a publi
 
 [[coluna]]
 nome = "longitude"
-nome_na_fonte = ["lon", "longitude"]
+nome_na_fonte = ["lon"]
 tipo = "float64"
 separador_decimal = "."
 unidade = "graus"

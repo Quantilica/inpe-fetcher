@@ -1,7 +1,7 @@
 {
   "fonte": "inpe",
   "dataset": "focos-historico",
-  "gerado_em": "2026-12-11T14:43:37+00:00",
+  "gerado_em": "2026-12-17T15:20:01+00:00",
   "particoes": [
     "ano"
   ],
@@ -23,23 +23,15 @@
       "periodo_fim": "2022"
     },
     {
-      "nome": "data_pas",
+      "nome": "data_hora_passagem",
       "tipos": [
-        "timestamp[us]"
+        "timestamp[us, tz=UTC]"
       ],
       "periodo_inicio": "1998",
       "periodo_fim": "2022"
     },
     {
-      "nome": "satelite",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "1998",
-      "periodo_fim": "2022"
-    },
-    {
-      "nome": "pais",
+      "nome": "nome_satelite",
       "tipos": [
         "string"
       ],
@@ -47,7 +39,7 @@
       "periodo_fim": "2022"
     },
     {
-      "nome": "estado",
+      "nome": "nome_pais",
       "tipos": [
         "string"
       ],
@@ -55,7 +47,7 @@
       "periodo_fim": "2022"
     },
     {
-      "nome": "municipio",
+      "nome": "nome_uf",
       "tipos": [
         "string"
       ],
@@ -63,7 +55,15 @@
       "periodo_fim": "2022"
     },
     {
-      "nome": "bioma",
+      "nome": "nome_municipio",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "1998",
+      "periodo_fim": "2022"
+    },
+    {
+      "nome": "nome_bioma",
       "tipos": [
         "string"
       ],
@@ -95,7 +95,7 @@
       "periodo_fim": "2022"
     },
     {
-      "nome": "id_area_industrial",
+      "nome": "codigo_area_industrial",
       "tipos": [
         "string"
       ],
@@ -103,7 +103,7 @@
       "periodo_fim": "2022"
     },
     {
-      "nome": "frp",
+      "nome": "potencia_radiativa_fogo",
       "tipos": [
         "double"
       ],

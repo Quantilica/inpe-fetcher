@@ -1,14 +1,14 @@
 {
   "fonte": "inpe",
   "dataset": "focos",
-  "gerado_em": "2026-12-11T14:43:37+00:00",
+  "gerado_em": "2026-12-17T15:20:01+00:00",
   "particoes": [
     "ano",
     "mes"
   ],
   "colunas": [
     {
-      "nome": "id",
+      "nome": "identificador_foco",
       "tipos": [
         "string"
       ],
@@ -16,7 +16,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "lat",
+      "nome": "latitude",
       "tipos": [
         "double"
       ],
@@ -24,7 +24,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "lon",
+      "nome": "longitude",
       "tipos": [
         "double"
       ],
@@ -32,23 +32,15 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "data_hora_gmt",
+      "nome": "data_hora_passagem",
       "tipos": [
-        "timestamp[us]"
+        "timestamp[us, tz=UTC]"
       ],
       "periodo_inicio": "2023-01",
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "satelite",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2023-01",
-      "periodo_fim": "2026-12"
-    },
-    {
-      "nome": "municipio",
+      "nome": "nome_satelite",
       "tipos": [
         "string"
       ],
@@ -56,7 +48,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "estado",
+      "nome": "nome_municipio",
       "tipos": [
         "string"
       ],
@@ -64,7 +56,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "pais",
+      "nome": "nome_uf",
       "tipos": [
         "string"
       ],
@@ -72,7 +64,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "municipio_id",
+      "nome": "nome_pais",
       "tipos": [
         "string"
       ],
@@ -80,7 +72,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "estado_id",
+      "nome": "codigo_municipio_ibge",
       "tipos": [
         "string"
       ],
@@ -88,7 +80,15 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "pais_id",
+      "nome": "codigo_uf",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_pais",
       "tipos": [
         "string"
       ],
@@ -120,7 +120,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "bioma",
+      "nome": "nome_bioma",
       "tipos": [
         "string"
       ],
@@ -128,7 +128,7 @@
       "periodo_fim": "2026-12"
     },
     {
-      "nome": "frp",
+      "nome": "potencia_radiativa_fogo",
       "tipos": [
         "double"
       ],
