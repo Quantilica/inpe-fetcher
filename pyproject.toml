@@ -34,7 +34,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "quantilica-core>=0.36.0",
+    # 0.40.0: quantilica.core.standalone, lazy_convert e testing.
+    "quantilica-core>=0.40.0",
 ]
 
 [project.optional-dependencies]
@@ -44,7 +45,8 @@ analysis = [
     # 0.22.1: o conversor usa o contrato de colunas tipado (DataContract.from_toml,
     # write_duckdb(contract=) e conform_polars), que chegou na 0.22.0; a 0.22.1 corrige
     # o piso do quantilica-core (0.36.0) e do polars (1.37.0) que a 0.22.0 declarava.
-    "quantilica-analytics>=0.22.1",
+    # 0.25.0: quantilica.analytics.lake_comum (load_packaged_contract, one_line).
+    "quantilica-analytics>=0.25.0",
 ]
 
 [project.urls]
@@ -72,7 +74,7 @@ dev = [
     # Só para os testes: o plugin consome o que o host já traz (FetcherApp,
     # CheckPlanItem). Piso = 0.34.0, a que o fluxo do check e do sync usa aqui.
     "quantilica-cli>=0.34.0",
-    "quantilica-core[docs]>=0.36.0",
+    "quantilica-core[docs]>=0.40.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]

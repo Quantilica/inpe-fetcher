@@ -39,8 +39,6 @@ import tempfile
 import zipfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from functools import cache
-from importlib import resources
 from pathlib import Path
 
 import polars as pl
@@ -52,6 +50,7 @@ try:
         GroupMember,
         LakeWriter,
     )
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
 except ImportError as exc:
     raise ImportError(
         "inpe_fetcher.lake requer o extra 'analysis': "
@@ -88,11 +87,8 @@ logger = logging.getLogger(__name__)
 
 SOURCE_ID = "inpe"
 CONTRACTS_PACKAGE = "inpe_fetcher"
-CONTRACTS_DIR = "contratos"
-CONTRACT_SUFFIX = ".columns.toml"
 
 
-@cache
 def contrato(dataset_id: str) -> DataContract:
     """Contrato de colunas empacotado de ``dataset_id`` (em cache).
 
@@ -103,27 +99,11 @@ def contrato(dataset_id: str) -> DataContract:
         FileNotFoundError: O dataset não tem contrato empacotado.
         ContratoInvalido: O contrato quebra as regras de um contrato tipado.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
-    )
-    if not resource.is_file():
-        raise FileNotFoundError(
-            f"sem contrato de colunas empacotado para {dataset_id!r}"
-        )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    return load_packaged_contract(CONTRACTS_PACKAGE, dataset_id)
 
 
-def _uma_linha(exc: BaseException, limite: int = 900) -> str:
-    """A mensagem de erro em uma linha, para a falha de cast manter coluna e exemplos.
-
-    O motor lista as colunas nas linhas depois da primeira; ficar só com a primeira
-    esconderia qual coluna quebrou.
-    """
-    partes = [linha.strip() for linha in str(exc).splitlines() if linha.strip()]
-    texto = " ".join(partes) if partes else repr(exc)
-    return texto if len(texto) <= limite else texto[: limite - 1] + "…"
+#: Corte, em caracteres, da mensagem de erro no relatório da conversão.
+ERROR_LIMIT = 900
 
 
 PARTICOES: dict[str, tuple[str, ...]] = {
@@ -438,7 +418,9 @@ class InpeConverter:
                         contract=tipado,
                     )
                 except Exception as exc:
-                    resultado.errors.append(f"{bruto.path.name}: {_uma_linha(exc)}")
+                    resultado.errors.append(
+                        f"{bruto.path.name}: {one_line(exc, ERROR_LIMIT)}"
+                    )
                     continue
                 if feito.status == "skipped":
                     resultado.skipped += 1
@@ -501,7 +483,7 @@ class InpeConverter:
                         )
                 except Exception as exc:
                     resultado.errors.append(
-                        f"focos ano={ano} mes={mes:02d}: {_uma_linha(exc)}"
+                        f"focos ano={ano} mes={mes:02d}: {one_line(exc, ERROR_LIMIT)}"
                     )
                     continue
                 resultado.converted += len(feito.written)
